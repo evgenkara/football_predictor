@@ -203,3 +203,21 @@ test("matchday tabs filter only the existing SSR rows by status", () => {
     assert.deepEqual(rows.filter((status) =>
         leagueState.digestStateVisible(status, "upcoming")), ["upcoming"]);
 });
+
+
+
+test("calendar navigation carries a user selection without changing href", () => {
+    const url = "https://magicscore.pro/tournaments/152/";
+    assert.equal(leagueState.calendarDestination(url, "", "", url), null);
+    const dated = new URL(leagueState.calendarDestination(
+        url, "2026-12-01", "Europe/Kyiv", url
+    ));
+    assert.equal(dated.pathname, "/tournaments/152/");
+    assert.equal(dated.searchParams.get("date"), "2026-12-01");
+    assert.equal(dated.searchParams.get("timezone"), "Europe/Kyiv");
+    const onlyTimezone = new URL(leagueState.calendarDestination(
+        url, "", "America/Los_Angeles", url
+    ));
+    assert.equal(onlyTimezone.searchParams.has("date"), false);
+    assert.equal(onlyTimezone.searchParams.get("timezone"), "America/Los_Angeles");
+});

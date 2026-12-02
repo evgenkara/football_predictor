@@ -1,6 +1,6 @@
 """Read-only competition catalog built from saved canonical fixtures.
 
-The cached index contains IDs only. No provider HTTP, write, or model changes.
+The active ID index and localized catalog are cached; no provider HTTP or DB writes.
 Competition pages remain addressable even when they have no match today.
 """
 from collections import defaultdict
@@ -8,6 +8,7 @@ from datetime import timedelta
 
 from django.core.cache import cache
 from django.conf import settings
+from django.db import connection
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import get_language
@@ -234,10 +235,15 @@ def _region_for(tournament, raw_country):
     return "other"
 
 
+def _isolated_db():
+    # TestCase uses an atomic transaction even with in-memory SQLite.
+    return connection.in_atomic_block or str(settings.DATABASES["default"]["NAME"]).startswith("test_")
+
+
 def _catalog_tournament_ids():
     # Transaction-isolated Django test databases must never reuse an ID
     # index from another test's rolled-back fixtures.
-    testing = str(settings.DATABASES["default"]["NAME"]).startswith("test_")
+    testing = _isolated_db()
     try:
         ids = None if testing else cache.get(CATALOG_CACHE_KEY)
     except Exception:
@@ -269,7 +275,22 @@ def _catalog_tournament_ids():
 def build_tournament_catalog(*, selected_date=None, selected_tournament=None):
     """Return localized continent / country / tournament accordion rows."""
     ids = list(_catalog_tournament_ids())
-    if selected_tournament is not None and selected_tournament.pk not in ids:
+    language = (get_language() or "ru").split("-", 1)[0].lower()
+    if language not in REGION_LABELS:
+        language = "en"
+    # Never create a per-date or unbounded per-tournament cache. Only the
+    # common active catalogue is shared, separately for each language.
+    extra = selected_tournament is not None and selected_tournament.pk not in ids
+    cache_key = f"ms:competition:catalog:v1:{language}"
+    use_cache = not extra and not _isolated_db()
+    if use_cache:
+        try:
+            cached = cache.get(cache_key)
+            if cached is not None:
+                return cached
+        except Exception:
+            pass
+    if extra:
         ids.append(selected_tournament.pk)
     if not ids:
         return []
@@ -277,9 +298,6 @@ def build_tournament_catalog(*, selected_date=None, selected_tournament=None):
     provider_ids = dict(ExternalTournamentId.objects.filter(
         tournament_id__in=ids, provider="api_football",
     ).values_list("tournament_id", "external_id"))
-    language = (get_language() or "ru").split("-", 1)[0].lower()
-    if language not in REGION_LABELS:
-        language = "en"
     groups = defaultdict(lambda: defaultdict(list))
     for tid, tournament in rows.items():
         raw = (tournament.raw_data or {}).get("api_football") or {}
@@ -388,4 +406,10 @@ def build_tournament_catalog(*, selected_date=None, selected_tournament=None):
             "key": region,
             "countries": country_rows,
         })
+    if use_cache:
+        try:
+            cache.set(cache_key, output, timeout=CATALOG_TTL_SECONDS)
+        except Exception:
+            pass
     return output
+

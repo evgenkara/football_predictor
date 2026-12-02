@@ -374,6 +374,7 @@ class TechnicalSeoTests(TestCase):
             ),
         )
 
+        self.assertContains(response, 'noindex,follow')
         self.assertNotContains(
             response,
             (

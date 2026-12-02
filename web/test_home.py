@@ -341,6 +341,10 @@ class HomeExperienceTests(TestCase):
         invalid = self.client.get(reverse("web:home"), {"date": "not-a-date"})
         self.assertEqual(invalid.status_code, 200)
         self.assertEqual(invalid.context["selected_date"], self.day)
+        for extreme in ("0001-01-01", "9999-12-31"):
+            response = self.client.get(reverse("web:home"), {"date": extreme})
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.context["selected_date"], self.day)
 
     def test_home_filters_by_selected_timezone_day_boundary(self):
         requested_date = date(2026, 9, 24)
@@ -377,7 +381,7 @@ class HomeExperienceTests(TestCase):
         self.assertIn(inside.pk, match_ids)
         self.assertNotIn(outside.pk, match_ids)
         self.assertEqual(response.context["selected_timezone"], "America/Los_Angeles")
-        self.assertContains(response, "timezone=America/Los_Angeles")
+        self.assertContains(response, 'name="timezone" value="America/Los_Angeles"')
 
     def test_authenticated_favorite_is_marked_without_leaking_other_user(self):
         self.client.force_login(self.user)

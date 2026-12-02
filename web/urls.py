@@ -15,6 +15,7 @@ from .legal_views import (
 from .seo_views import (
     robots_txt,
     sitemap_index,
+    sitemap_focus,
     sitemap_matches,
     sitemap_players,
     sitemap_static,
@@ -103,6 +104,21 @@ urlpatterns = [
         "sitemap.xml",
         sitemap_index,
         name="sitemap-index",
+    ),
+    path(
+        "sitemap-focus-tournaments-<int:page>.xml",
+        sitemap_focus, {"kind": "tournaments"},
+        name="sitemap-focus-tournaments",
+    ),
+    path(
+        "sitemap-focus-matches-<int:page>.xml",
+        sitemap_focus, {"kind": "matches"},
+        name="sitemap-focus-matches",
+    ),
+    path(
+        "sitemap-focus-players-<int:page>.xml",
+        sitemap_focus, {"kind": "players"},
+        name="sitemap-focus-players",
     ),
     path(
         "sitemap-static.xml",

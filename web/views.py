@@ -329,7 +329,11 @@ def _requested_date(request, tz=None):
         return timezone.localdate(timezone=tz)
 
     try:
-        return date.fromisoformat(value)
+        selected = date.fromisoformat(value)
+        # Guard datetime arithmetic (day bounds, +/-120 day fixture lookup).
+        if not 1900 <= selected.year <= 9998:
+            raise ValueError("Calendar date outside supported bounds")
+        return selected
     except ValueError:
         return timezone.localdate(timezone=tz)
 
@@ -1015,43 +1019,46 @@ def _home_matches(request, *, live_only, tournament_page=None):
         if tid in catalog_tournaments
     ]
 
+    tournament_related_matches = []
     next_tournament_fixture_day = None
     previous_tournament_fixture_day = None
     if tournament_page is not None and not matches:
-        previous_kickoff = (
-            Match.objects.filter(
-                tournament_id=tournament_page.pk,
-                start_timestamp__lt=start,
-                start_timestamp__gte=start - timedelta(days=120),
-            )
-            .order_by("-start_timestamp")
-            .values_list("start_timestamp", flat=True)
-            .first()
+        fixtures = Match.objects.filter(tournament_id=tournament_page.pk)
+        # Read only a bounded set, on the empty-day branch that already
+        # queries adjacent fixtures. Clean hubs expose real match URLs.
+        fields = (
+            "id", "start_timestamp", "home_score", "away_score",
+            "home_team__id", "home_team__name", "home_team__country_code", "home_team__gender",
+            "away_team__id", "away_team__name", "away_team__country_code", "away_team__gender",
         )
-        if previous_kickoff is not None:
+        previous_fixtures = list(
+            fixtures.filter(start_timestamp__lt=start,
+                            start_timestamp__gte=start - timedelta(days=120))
+            .select_related("home_team", "away_team").only(*fields)
+            .order_by("-start_timestamp", "-pk")[:5]
+        )
+        upcoming_fixtures = list(
+            fixtures.filter(start_timestamp__gte=end,
+                            start_timestamp__lt=end + timedelta(days=180))
+            .select_related("home_team", "away_team").only(*fields)
+            .order_by("start_timestamp", "pk")[:5]
+        )
+        if previous_fixtures:
             previous_tournament_fixture_day = timezone.localtime(
-                previous_kickoff, requested_timezone,
+                previous_fixtures[0].start_timestamp, requested_timezone,
             ).date()
-        next_kickoff = (
-            Match.objects.filter(
-                tournament_id=tournament_page.pk,
-                start_timestamp__gte=end,
-                start_timestamp__lt=end + timedelta(days=180),
-            )
-            .order_by("start_timestamp")
-            .values_list("start_timestamp", flat=True)
-            .first()
-        )
-        if next_kickoff is not None:
+        if upcoming_fixtures:
             next_tournament_fixture_day = timezone.localtime(
-                next_kickoff, requested_timezone,
+                upcoming_fixtures[0].start_timestamp, requested_timezone,
             ).date()
+        tournament_related_matches = upcoming_fixtures + previous_fixtures
 
     with timezone.override(requested_timezone):
         return render(
             request,
             "web/home.html",
             {
+                "tournament_related_matches": tournament_related_matches,
                 "next_tournament_fixture_day": next_tournament_fixture_day,
                 "previous_tournament_fixture_day": previous_tournament_fixture_day,
                 "home_pagination": home_pagination,

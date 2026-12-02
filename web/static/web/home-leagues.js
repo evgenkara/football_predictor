@@ -145,6 +145,16 @@
         return filter === "all" || rowState === filter;
     }
 
+    // Keep hrefs canonical. Only a real, unmodified click on a tournament
+    // carries a user's calendar selection; neither SSR nor JS rewrites hrefs.
+    function calendarDestination(href, date, timezone, base) {
+        if (!date && !timezone) return null;
+        const url = new URL(href, base);
+        if (date) url.searchParams.set("date", date);
+        if (timezone) url.searchParams.set("timezone", timezone);
+        return url.href;
+    }
+
     function init(document, storage) {
         // One country catalog for both layouts. CSS keeps it visible on
         // desktop; the mobile toggle is wired only when JavaScript is ready.
@@ -159,6 +169,20 @@
         }
         const sections = Array.from(document.querySelectorAll("[data-league-section]"));
         const home = document.querySelector("[data-default-favorite-league-ids]");
+        if (home) {
+            document.querySelectorAll("[data-calendar-tournament]").forEach(link => {
+                link.addEventListener("click", event => {
+                    if (event.defaultPrevented || event.button !== 0 ||
+                        event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                    const target = calendarDestination(link.href, home.dataset.calendarDate,
+                        home.dataset.calendarTimezone, document.defaultView.location.href);
+                    if (target) {
+                        event.preventDefault();
+                        document.defaultView.location.assign(target);
+                    }
+                });
+            });
+        }
         const defaultIds = normalizeIds(
             (home?.dataset.defaultFavoriteLeagueIds || "").split(",")
         );
@@ -319,6 +343,7 @@
 
     return {
         STORAGE_KEY,
+        calendarDestination,
         defaultExpanded,
         digestStateVisible,
         init,
@@ -331,3 +356,4 @@
         writeFavorites,
     };
 });
+

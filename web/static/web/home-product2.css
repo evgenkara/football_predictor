@@ -410,6 +410,10 @@
 }
 
 .p2-date-item {
+    appearance: none;
+    background: transparent;
+    font-family: inherit;
+    cursor: pointer;
     min-height: 54px;
     display: grid;
     grid-template-columns: 1fr;
@@ -2488,3 +2492,14 @@
     .product2-home-page .p2-digest-minute { grid-column: auto; }
     .product2-home-page .p2-digest-chevron { grid-column: auto; }
 }
+
+
+/* Calendar controls are native GET form buttons, not crawlable date URLs. */
+.p2-empty-calendar { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.p2-empty-calendar button {
+    appearance: none; border: 0; background: none; color: var(--p2-lime);
+    font: inherit; cursor: pointer; padding: 0; margin-top: 14px;
+}
+.p2-tournament-related { list-style: none; padding: 0; margin: 0; }
+.p2-tournament-related li { padding: 8px 0; border-bottom: 1px solid var(--p2-border); }
+.p2-tournament-related time { color: var(--p2-text-muted); font-size: 12px; }

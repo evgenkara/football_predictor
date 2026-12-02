@@ -8,6 +8,10 @@
     <link rel="stylesheet" href="{% static 'web/match-center.css' %}?v={{ static_v }}">
     <link rel="stylesheet" href="{% static 'web/pro-premium-dashboard.css' %}?v={{ static_v }}">
     <link rel="stylesheet" href="{% static 'web/sponsor-slots.css' %}?v={{ static_v }}">
+<style>
+    button.mc2-back { background: none; border: 0; padding: 0; font-family: inherit; cursor: pointer; }
+    .mc2-competition-name strong a { color: inherit; }
+</style>
 {% endblock %}
 
 {% block content %}
@@ -29,7 +33,7 @@
     data-i18n-assist="{{ assist_label }}"
     data-i18n-updated="{{ updated_label }}"
 >
-    <a class="mc2-back" href="{% url 'web:home' %}?date={{ back_date|date:'Y-m-d' }}"><span aria-hidden="true">←</span> {% translate "Матчи" %} {{ back_date|date:"d.m" }}</a>
+    <form method="get" action="{% url 'web:home' %}"><button type="submit" class="mc2-back" name="date" value="{{ back_date|date:'Y-m-d' }}"><span aria-hidden="true">←</span> {% translate "Матчи" %} {{ back_date|date:"d.m" }}</button></form>
 
     <section class="mc2-hero is-{{ match_state }}" aria-labelledby="match-title">
         <div class="mc2-competition">
@@ -42,7 +46,7 @@
                     {% else %}<span>{{ match.tournament|tournament_name_i18n|slice:":1" }}</span>{% endif %}
                 </span>
                 <div>
-                    <strong>{{ match.tournament_display_title }}</strong>
+                    <strong><a href="{% url 'web:tournament-detail' match.tournament_id %}">{{ match.tournament_display_title }}</a></strong>
                     <small>{{ match.start_timestamp|localtime|date:"d E Y · H:i" }}{% if match.season %} · {{ match.season.name }}{% endif %}</small>
                 </div>
             </div>
@@ -699,3 +703,4 @@
 <script src="{% static 'web/match-center.js' %}?v={{ static_v }}" defer></script>
 <script src="{% static 'web/probability-profile.js' %}?v={{ static_v }}" defer></script>
 {% endblock %}
+

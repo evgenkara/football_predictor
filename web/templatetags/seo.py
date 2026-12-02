@@ -140,6 +140,16 @@ def seo_meta(context):
             "аналитика Magicscore."
         )
 
+    elif route_name == "tournament-detail":
+        tournament = context.get("selected_tournament_obj")
+        if tournament is not None:
+            name = getattr(tournament, "web_display_name", None) or localize_entity_name(tournament, "tournament")
+            title = _("%(name)s: расписание, результаты и матчи | Magicscore") % {"name": name}
+            description = _(
+                "%(name)s: расписание футбольных матчей, ближайшие игры, "
+                "результаты и аналитика Magicscore."
+            ) % {"name": name}
+
     elif route_name == "match-detail":
         match = context.get("match")
 
@@ -243,6 +253,12 @@ def seo_meta(context):
         "account-favorite-delete",
     }:
         robots = "noindex,nofollow"
+
+    # Calendar filters are useful for people, not separate search landing pages.
+    # Do not disallow them in robots.txt: crawlers must see the noindex.
+    if route_name in {"home", "tournament-detail"} and request is not None:
+        if "date" in request.GET or "timezone" in request.GET:
+            robots = "noindex,follow"
 
     canonical = (
         _canonical_for(

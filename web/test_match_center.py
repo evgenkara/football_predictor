@@ -896,7 +896,11 @@ class MatchCenterExperienceTests(TestCase):
     def test_back_link_preserves_application_local_match_date(self):
         response = self.client.get(reverse("web:match-detail", args=(self.match.pk,)))
         expected = timezone.localtime(self.match.start_timestamp).date().isoformat()
-        self.assertContains(response, f"?date={expected}")
+        self.assertContains(response, f'name="date" value="{expected}"')
+        self.assertNotContains(response, f'href="/?date={expected}"')
+        self.assertContains(response, reverse(
+            "web:tournament-detail", args=[self.match.tournament_id],
+        ))
 
 class PrematchLiveCollectorTests(TestCase):
     """Verify T-75 eligibility and no redundant provider calls; HTTP=0."""
@@ -1088,3 +1092,4 @@ class PrematchLiveCollectorTests(TestCase):
             return_value={self.match.pk: self.now},
         ):
             self.assertIsNone(_prematch_lineup_due([self.link], self.now))
+

@@ -15,6 +15,7 @@ from web.services.native_player_sections import (
     PLAYER_CARD_ENDPOINTS, player_url,
 )
 from web.services.sitemap_players_snapshot import read_player_ids_snapshot
+from web.services.sitemap_focus_snapshot import read_focus_snapshot
 
 from web.services.team_center import team_url
 
@@ -207,6 +208,14 @@ def sitemap_index(request):
         )
     ]
 
+    focus = read_focus_snapshot()
+    if focus:
+        for kind in ("tournaments", "matches", "players"):
+            for page in range(1, _page_count(len(focus[kind])) + 1):
+                sitemap_urls.append(_absolute(reverse(
+                    f"web:sitemap-focus-{kind}", kwargs={"page": page},
+                )))
+
     team_pages = _page_count(
         Team.objects.count()
     )
@@ -367,3 +376,24 @@ def sitemap_matches(request, page):
     return _xml_response(
         _urlset(urls)
     )
+
+
+def sitemap_focus(request, page, kind):
+    """Dedicated bounded discovery cohorts, served without database queries."""
+    focus = read_focus_snapshot()
+    if focus is None or kind not in focus:
+        raise Http404
+    ids = focus[kind]
+    if page < 1 or page > _page_count(len(ids)):
+        raise Http404
+    start = (page - 1) * SITEMAP_PAGE_SIZE
+    urls = []
+    for pk in ids[start:start + SITEMAP_PAGE_SIZE]:
+        if kind == "players":
+            path = player_url(pk)
+        elif kind == "tournaments":
+            path = reverse("web:tournament-detail", args=[pk])
+        else:
+            path = reverse("web:match-detail", args=[pk])
+        urls.append(_absolute(path))
+    return _xml_response(_urlset(urls))

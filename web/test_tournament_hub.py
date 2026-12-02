@@ -97,6 +97,11 @@ class TournamentHubTests(TestCase):
                             'href="https://magicscore.pro' + url + '"')
         self.assertNotContains(response, 'class="p2-page-nav"')
         self.assertEqual(response.content.count(b'<h1'), 1)
+        self.assertContains(response, 'content="index,follow,')
+        self.assertNotContains(response, 'noindex,follow')
+        self.assertNotContains(response, 'href="?date=')
+        self.assertNotContains(response, 'href="' + url + '?')
+        self.assertContains(response, 'data-calendar-tournament')
 
     def test_tournament_without_today_fixtures_offers_next_date(self):
         response = self.client.get(reverse(
@@ -109,6 +114,11 @@ class TournamentHubTests(TestCase):
             self.today + timedelta(days=2),
         )
         self.assertContains(response, 'Следующие матчи')
+        self.assertContains(response, reverse("web:match-detail", args=[
+            self.fixtures[self.future_league.pk].pk,
+        ]))
+        self.assertContains(response, 'name="date"')
+        self.assertNotContains(response, 'href="?date=')
 
     def test_legacy_tournament_query_redirects_to_new_canonical(self):
         response = self.client.get(reverse("web:home"), {
@@ -141,11 +151,16 @@ class TournamentHubTests(TestCase):
         self.assertIn(self.fixtures[self.future_league.pk].pk,
                       [m.pk for m in response.context["matches"]])
         tournament_url = reverse("web:tournament-detail", args=[self.future_league.pk])
-        self.assertContains(response, (
-            f'{tournament_url}?date={day.isoformat()}&amp;timezone='
-        ), html=False)
+        self.assertContains(response, f'href="{tournament_url}"')
+        self.assertContains(response, f'data-calendar-date="{day.isoformat()}"')
+        self.assertNotContains(response, f'{tournament_url}?date=')
+        self.assertNotContains(response, 'href="?date=')
+        self.assertContains(response, 'name="robots"')
+        self.assertContains(response, 'noindex,follow')
         page = self.client.get(tournament_url, {"date": day.isoformat()})
         self.assertEqual(page.status_code, 200)
+        self.assertContains(page, 'noindex,follow')
+        self.assertContains(page, f'href="https://magicscore.pro{tournament_url}"')
         self.assertIn(
             self.fixtures[self.future_league.pk].pk,
             [m.pk for m in page.context["matches"]],

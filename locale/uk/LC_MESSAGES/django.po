@@ -2204,3 +2204,15 @@ msgstr "Наступні матчі"
 #, python-format
 msgid "Страница %(number)s из %(pages)s"
 msgstr "Сторінка %(number)s із %(pages)s"
+
+
+#, python-format
+msgid "%(name)s: расписание, результаты и матчи | Magicscore"
+msgstr "%(name)s: розклад, результати та матчі | Magicscore"
+
+#, python-format
+msgid "%(name)s: расписание футбольных матчей, ближайшие игры, результаты и аналитика Magicscore."
+msgstr "%(name)s: розклад футбольних матчів, найближчі ігри, результати й аналітика Magicscore."
+
+msgid "Ближайшие матчи и последние результаты"
+msgstr "Найближчі матчі та останні результати"
