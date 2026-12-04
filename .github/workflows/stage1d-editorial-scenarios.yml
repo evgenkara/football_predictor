@@ -1,0 +1,38 @@
+name: Stage 1D editorial scenarios
+
+on:
+  pull_request:
+    paths:
+      - 'football/stage1d_*.py'
+      - 'football/management/commands/preview_stage1d_scenarios.py'
+      - 'scripts/recover_magicscore_stage1d.py'
+      - 'tests/test_stage1d_scenarios.py'
+      - '.github/workflows/stage1d-editorial-scenarios.yml'
+permissions:
+  contents: read
+
+jobs:
+  source-and-script-gate:
+    runs-on: ubuntu-latest
+    env:
+      DJANGO_SECRET_KEY: "offline-stage1d-ci-secret-only"
+      DB_NAME: "unused_stage1d_ci"
+      DB_USER: "unused_stage1d_ci"
+      DB_PASSWORD: "unused_stage1d_ci"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Syntax and original-template isolation
+        run: |
+          python -m compileall -q football/stage1d_scenarios.py football/stage1d_baseline.py football/stage1d_selection.py football/stage1d_tournaments.py football/management/commands/preview_stage1d_scenarios.py scripts/recover_magicscore_stage1d.py
+      - name: All three scenario and provenance gates
+        run: python -m unittest discover -s tests -p 'test_stage1d_scenarios.py' -v
+      - name: Current Django integration (zero PostgreSQL writes)
+        run: |
+          python manage.py check
+          python manage.py preview_stage1d_scenarios --help > /dev/null
+          python scripts/recover_magicscore_stage1d.py --help > /dev/null
